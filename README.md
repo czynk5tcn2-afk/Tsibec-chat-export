@@ -2,6 +2,8 @@
 
 Native macOS apps (Swift + AppKit + Python) to export your local AI chat histories into clean Markdown files.
 
+![Claude Export and ChatGPT Export windows](docs/screenshot.png)
+
 **Download:** [Claude Export and ChatGPT Export for macOS (Apple Silicon, macOS 13+)](https://github.com/czynk5tcn2-afk/Tsibec-chat-export/releases/latest). Unzip and drag the app into Applications. The apps are not notarized, so the first time macOS blocks one, open **System Settings > Privacy & Security** and click **Open Anyway**.
 
 - **Claude Export**: one click on a tile saves the last N turns (or the whole conversation) of Claude Code or the Claude desktop app as a Markdown file.
