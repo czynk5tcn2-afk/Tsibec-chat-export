@@ -1,8 +1,7 @@
-# Builds Claude Export and ChatGPT Export on a macOS runner (Apple Silicon, ad-hoc signed,
-# not notarized) and attaches both zips to one GitHub Release named after their VERSION files.
-# Run it from the Actions tab (Run workflow).
-# Every push to main also builds both apps and keeps the zips as downloadable artifacts of that run (no Release).
-name: Release apps
+# Builds Chat Export on a macOS runner (Apple Silicon, ad-hoc signed, not notarized).
+# Every push to main runs the tests, builds the app and keeps the zip as a downloadable artifact of that run (no Release).
+# Running the workflow from the Actions tab (Run workflow) or pushing a tag also attaches the zip to a GitHub Release named after app/VERSION.
+name: Release app
 
 on:
   workflow_dispatch:
@@ -18,29 +17,22 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
 
 jobs:
-  apps:
+  app:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
 
       - name: Test
-        run: |
-          (cd claude-export && python3 -m unittest discover -s tools -p 'test_*.py')
-          (cd chatgpt-export && python3 -m unittest discover -s tools -p 'test_*.py')
+        run: (cd app && /usr/bin/python3 -m unittest discover -s tools -p 'test_*.py')
 
       - name: Build
-        run: |
-          ./claude-export/build.sh
-          ./chatgpt-export/build.sh
+        run: ./app/build.sh
 
       - name: Zip
         run: |
-          C="$(tr -d '[:space:]' < claude-export/VERSION)"
-          G="$(tr -d '[:space:]' < chatgpt-export/VERSION)"
-          ditto -c -k --keepParent "claude-export/build/Claude Export.app" "Claude-Export-$C-macOS-arm64.zip"
-          ditto -c -k --keepParent "chatgpt-export/build/ChatGPT Export.app" "ChatGPT-Export-$G-macOS-arm64.zip"
-          echo "C=$C" >> "$GITHUB_ENV"
-          echo "G=$G" >> "$GITHUB_ENV"
+          V="$(tr -d '[:space:]' < app/VERSION)"
+          ditto -c -k --keepParent "app/build/Chat Export.app" "Chat-Export-$V-macOS-arm64.zip"
+          echo "V=$V" >> "$GITHUB_ENV"
 
       - name: Upload build
         uses: actions/upload-artifact@v4
@@ -54,9 +46,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="claude-$C-chatgpt-$G"
+          TAG="chat-export-$V"
           if ! gh release view "$TAG" > /dev/null 2>&1; then
-            gh release create "$TAG" --target "$GITHUB_SHA" --title "Claude Export $C · ChatGPT Export $G" \
-              --notes "Unzip and drag the app into Applications (Apple Silicon, macOS 13+). The apps are not notarized: the first time macOS blocks one, open System Settings > Privacy & Security and click Open Anyway."
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "Chat Export $V" \
+              --notes "Unzip and drag the app into Applications (Apple Silicon, macOS 13+). The app is not notarized: the first time macOS blocks it, open System Settings > Privacy & Security and click Open Anyway."
           fi
-          gh release upload "$TAG" "Claude-Export-$C-macOS-arm64.zip" "ChatGPT-Export-$G-macOS-arm64.zip" --clobber
+          gh release upload "$TAG" "Chat-Export-$V-macOS-arm64.zip" --clobber
