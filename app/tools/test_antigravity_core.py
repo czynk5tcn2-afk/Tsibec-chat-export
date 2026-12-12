@@ -147,6 +147,19 @@ class AntigravityCoreTests(unittest.TestCase):
         self.assertEqual([(s['id'], s['surface'], s['turns']) for s in out['sessions']], [(A, 'cli', 1)])
         self.assertEqual(out['sessions'][0]['title'], 'new copy')
 
+    def test_list_skips_past_many_empty_sessions(self):
+        write_jsonl(self.transcript('antigravity', A), [
+            {'type': 'USER_INPUT', 'source': 'USER_EXPLICIT', 'content': 'real talk'},
+            {'type': 'PLANNER_RESPONSE', 'content': 'ok'}])
+        os.utime(self.transcript('antigravity', A), (1000, 1000))
+        for i in range(20):         # newer, but no complete turn
+            sid = '%08d-0000-0000-0000-000000000000' % i
+            write_jsonl(self.transcript('antigravity', sid), [{'type': 'SYSTEM_MESSAGE', 'content': 'x'}])
+            os.utime(self.transcript('antigravity', sid), (2000 + i, 2000 + i))
+        code, out = self.run_core('list')
+        self.assertEqual(code, 0)
+        self.assertEqual([s['id'] for s in out['sessions']], [A])
+
     def test_export_last_n_and_all(self):
         rows = []
         for i in range(1, 5):

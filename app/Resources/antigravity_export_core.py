@@ -425,14 +425,16 @@ def main(argv=None, home=None):
     convs = recent(home)
     if a.action == "list":
         items = []
-        for c in convs[:12]:
+        for c in convs:             # most are empty sessions: keep going until 8 have content
             try:
                 info = describe(c, read_turns(c, cheap=True))
             except Exception:       # noqa: BLE001
                 continue
             if info["turns"] != 0:
                 items.append(info)
-        return emit({"ok": True, "status": "list", "sessions": items[:8]}, a.json)
+                if len(items) == 8:
+                    break
+        return emit({"ok": True, "status": "list", "sessions": items}, a.json)
 
     if not convs:
         return emit({"ok": False, "status": "no_session", "message": MSG["no_session"]}, a.json)
